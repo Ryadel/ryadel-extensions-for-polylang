@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Ryadel Extensions for Polylang 1.0.0\n"
+"Project-Id-Version: Ryadel Extensions for Polylang 1.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/ryadel-extensions-for-polylang\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-24T14:34:20+00:00\n"
+"POT-Creation-Date: 2026-12-04T15:01:29+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: ryadel-extensions-for-polylang\n"
@@ -220,6 +220,42 @@ msgstr ""
 #: src/Rest/Tools/Posts_Controller.php:399
 #, php-format
 msgid "Sorry, you are not allowed to create terms in %s."
+msgstr ""
+
+#: src/Rest/Tools/Idempotency.php:60
+msgid "The Idempotency-Key header must be non-empty and at most 200 characters."
+msgstr ""
+
+#: src/Rest/Tools/Idempotency.php:69
+msgid "The request could not be fingerprinted."
+msgstr ""
+
+#: src/Rest/Tools/Idempotency.php:109
+msgid "The idempotency record could not be read. Retry the same request later."
+msgstr ""
+
+#: src/Rest/Tools/Idempotency.php:117
+msgid "This Idempotency-Key was already used with a different request payload."
+msgstr ""
+
+#: src/Rest/Tools/Idempotency.php:140
+msgid "A previous request with this key may have partially created posts. Reconcile those posts before retrying with a new key."
+msgstr ""
+
+#: src/Rest/Tools/Idempotency.php:147
+msgid "A request with this Idempotency-Key is still processing. Retry the same request later."
+msgstr ""
+
+#: src/Rest/Tools/Idempotency.php:154
+msgid "A previous request with this key did not finish cleanly. Reconcile its posts before retrying with a new key."
+msgstr ""
+
+#: src/Rest/Tools/Idempotency.php:173
+msgid "The request completed but its idempotency claim could not be verified."
+msgstr ""
+
+#: src/Rest/Tools/Idempotency.php:191
+msgid "The posts were created, but the idempotent response could not be stored."
 msgstr ""
 
 #: src/Rest/Tools/Status_Controller.php:46

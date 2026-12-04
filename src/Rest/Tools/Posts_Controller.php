@@ -138,12 +138,70 @@ final class Posts_Controller {
 	}
 
 	/**
-	 * Creates and links the posts.
+	 * Creates and links posts, applying idempotent retry handling when a key is provided.
+	 *
+	 * Successful responses are stored for replay. A failed request releases its key only when it is safe to retry;
+	 * uncertain outcomes keep the key blocked so a retry cannot create duplicate posts.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 * @throws \Throwable If an unexpected exception escapes post creation.
+	 */
+	public function create_item( $request ) {
+		$idempotency = new Idempotency();
+		$claim       = $idempotency->claim( $request );
+
+		// A saved response or rejected claim must return before any posts are created.
+		if ( is_wp_error( $claim ) || $claim instanceof WP_REST_Response ) {
+			return $claim;
+		}
+
+		try {
+			$response = $this->create_item_once( $request );
+		} catch ( \Throwable $exception ) {
+			// An exception may leave partial content, so prevent this key from creating it again on retry.
+			if ( is_array( $claim ) ) {
+				$idempotency->fail( $claim );
+			}
+			throw $exception;
+		}
+
+		if ( is_wp_error( $response ) ) {
+			if ( is_array( $claim ) ) {
+				if ( 'efpl_rollback_failed' === $response->get_error_code() ) {
+					// Keep the key blocked when rollback reports content that needs reconciliation.
+					$idempotency->fail( $claim );
+				} else {
+					$idempotency->release( $claim );
+				}
+			}
+
+			return $response;
+		}
+
+		if ( is_array( $claim ) ) {
+			$completed = $idempotency->complete( $claim, $response );
+			if ( is_wp_error( $completed ) ) {
+				// Posts exist, but without a saved response a retry must not create them again.
+				$idempotency->fail( $claim );
+
+				return $completed;
+			}
+		}
+
+		return $response;
+	}
+
+	/**
+	 * Creates and links posts after idempotency has been checked.
+	 *
+	 * On failure, attempts rollback before returning the error; the caller uses that outcome to decide whether a key
+	 * can be released or must remain blocked for reconciliation.
 	 *
 	 * @param WP_REST_Request $request Request.
 	 * @return WP_REST_Response|WP_Error
 	 */
-	public function create_item( $request ) {
+	private function create_item_once( $request ) {
 		$post_type    = (string) $request['type'];
 		$translations = (array) $request['translations'];
 		$create_terms = (bool) $request['create_terms'];
@@ -228,7 +286,14 @@ final class Posts_Controller {
 		remove_action( 'created_term', array( $this, 'record_created_term' ), 10 );
 
 		if ( null !== $error ) {
-			$this->rollback( array_unique( array_merge( array_values( $created ), $inserted ) ) );
+			if ( ! $this->rollback( array_unique( array_merge( array_values( $created ), $inserted ) ) ) ) {
+				$error = new WP_Error(
+					'efpl_rollback_failed',
+					__( 'The request failed and its created content could not all be rolled back. Reconcile it before retrying.', 'ryadel-extensions-for-polylang' ),
+					array( 'status' => 500 )
+				);
+			}
+
 			return $this->with_language( $error, $failed );
 		}
 
@@ -451,11 +516,14 @@ final class Posts_Controller {
 	 * another one, such as the translation group of the term, hence the passes.
 	 *
 	 * @param int[] $post_ids Post IDs.
-	 * @return void
+	 * @return bool Whether every post was deleted and each unreferenced created term was deleted successfully.
 	 */
 	private function rollback( array $post_ids ) {
+		$succeeded = true;
 		foreach ( $post_ids as $post_id ) {
-			wp_delete_post( $post_id, true );
+			if ( ! wp_delete_post( $post_id, true ) ) {
+				$succeeded = false;
+			}
 		}
 
 		$terms = $this->created_terms;
@@ -469,7 +537,11 @@ final class Posts_Controller {
 				$objects  = get_objects_in_term( $term_id, $taxonomy );
 				$children = is_taxonomy_hierarchical( $taxonomy ) ? get_term_children( $term_id, $taxonomy ) : array();
 				if ( is_array( $objects ) && ! $objects && is_array( $children ) && ! $children ) {
-					wp_delete_term( $term_id, $taxonomy );
+					$deleted_term = wp_delete_term( $term_id, $taxonomy );
+					if ( false === $deleted_term || is_wp_error( $deleted_term ) ) {
+						$succeeded = false;
+						continue;
+					}
 					unset( $terms[ $term_id ] );
 					$deleted = true;
 				}
@@ -477,6 +549,8 @@ final class Posts_Controller {
 		} while ( $deleted && $terms );
 
 		$this->created_terms = array();
+
+		return $succeeded;
 	}
 
 	/**
