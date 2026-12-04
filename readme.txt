@@ -4,7 +4,7 @@ Tags: polylang, rest api, multilingual, translation, addon
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,7 +18,7 @@ Ryadel Extensions for Polylang adds a few things to the free version of [Polylan
 
 * `lang` and `translations` fields on the core endpoints of posts, pages, custom post types, categories, tags and custom taxonomies translated with Polylang.
 * A `lang` parameter to filter collections and search results by language.
-* A single request to create a post together with its translations, with categories and tags given by slug.
+* A single request to create a post together with its translations, with categories and tags given by slug; optionally use an `Idempotency-Key` header for safe retries.
 * The translation status of the site: how much content each language has, and what is not translated yet.
 
 **Inactive languages**
@@ -37,11 +37,15 @@ When Polylang Pro is active, the features it already provides are turned off.
 
 Ryadel Extensions for Polylang is not affiliated with Polylang or WP SYNTEX.
 
+This source build is available from the [Bona Fide NGO GitHub repository](https://github.com/bonafide-ngo/ryadel-extensions-for-polylang).
+
 == Installation ==
 
 1. Install and activate Polylang, and add your languages.
 2. Install and activate Ryadel Extensions for Polylang.
 3. Turn features on and off from **Languages > Extensions**.
+
+To install this source build, download the ZIP from the [GitHub repository](https://github.com/bonafide-ngo/ryadel-extensions-for-polylang) and upload it under **Plugins > Add Plugin > Upload Plugin**.
 
 == Frequently Asked Questions ==
 
@@ -89,6 +93,9 @@ It needs Polylang 3.9.2 or later. Without Polylang, or with an older version, it
 3. An inactive language on the Languages page of Polylang: hidden from visitors, still visible to editors.
 
 == Changelog ==
+
+= 1.1.0 =
+* Added optional Idempotency-Key support for translation-group REST requests, including safe retries and rollback handling (contributed by Bona Fide NGO).
 
 = 1.0.0 =
 * First release: REST API fields and tools, inactive languages, per-language blocks, settings page with translation coverage.

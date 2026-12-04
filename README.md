@@ -21,6 +21,8 @@ retried later. Errors that roll back cleanly release the key, allowing the reque
 or unexpectedly failed request is blocked for manual reconciliation rather than being run again and potentially
 creating duplicates. Requests without the header retain the previous non-idempotent behavior.
 
+This feature was contributed by Bona Fide NGO.
+
 > **Status:** in development, not released yet.
 
 ## Requirements
