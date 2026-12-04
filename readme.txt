@@ -56,6 +56,8 @@ The `lang` and `translations` fields and the `lang` filter are added to the core
 * `POST /wp-json/ryadel-extensions-for-polylang/v1/posts` creates a post and its translations in one request. The body has a `translations` object keyed by language slug, with the same fields the core endpoint accepts. If a translation fails, the posts already created are deleted.
 * `GET /wp-json/ryadel-extensions-for-polylang/v1/status` returns the number of posts per language. With `missing=de` it lists the posts that have no German translation yet.
 
+The `POST /posts` route optionally accepts an `Idempotency-Key` header. When supplied, use a unique key per translation group and reuse it with the identical request body on retries. Successful responses are replayed for 30 days. While a request is processing or has a cached success, reusing its key with a different payload returns `409 Conflict`; a concurrent request with the same key also returns `409 Conflict`. Errors that roll back cleanly release the key, allowing the request to be retried or corrected. Stale or unexpectedly failed requests are blocked for manual reconciliation rather than automatically rerun. Requests without the header retain the previous non-idempotent behavior.
+
 Each request needs the same permissions as the matching core endpoint. The status route needs a user who can edit the posts of others.
 
 = Who can see an inactive language? =
